@@ -1,7 +1,7 @@
 # Nhóm 30 - Nhận diện cảm xúc khuôn mặt trên FER-2013
 
 Đây là dự án môn Nhập môn học máy, xây dựng pipeline nhận diện cảm xúc từ ảnh
-khuôn mặt và so sánh ba mô hình có độ phức tạp tăng dần:
+khuôn mặt. Ba mô hình cơ bản được dùng làm benchmark:
 
 1. `softmax`: hồi quy Softmax trên 2.304 giá trị pixel.
 2. `mlp`: mạng truyền thẳng với một lớp ẩn gồm 128 nút.
@@ -10,8 +10,9 @@ khuôn mặt và so sánh ba mô hình có độ phức tạp tăng dần:
 Ba mô hình dùng cùng cách chia dữ liệu, class weight và các chỉ số Accuracy,
 Macro-F1 để việc so sánh công bằng. Pipeline hiện tại hỗ trợ CLAHE, chuẩn hóa
 theo mean và độ lệch chuẩn của tập train, cùng tăng cường dữ liệu cho tập train.
-Mã nguồn hiện tại chưa huấn luyện ResNet18; đây là hướng phát triển cho báo cáo
-cuối kỳ và demo webcam.
+Sau phần benchmark, dự án dùng ResNet18 có trọng số ImageNet làm mô hình chính
+cho demo webcam. ResNet18 được huấn luyện theo hai giai đoạn: học lớp phân loại
+mới, sau đó fine-tune toàn bộ mạng trên FER-2013.
 
 ## 1. Cài đặt
 
@@ -131,25 +132,64 @@ Sau mỗi lần chạy, chương trình tạo:
 - `*_best.pt`: checkpoint tốt nhất theo validation Macro-F1;
 - `run_config.json`: cấu hình và thông tin tiền xử lý để tái lập thí nghiệm.
 
-## 5. Demo webcam thời gian thực
+## 5. Huấn luyện ResNet18
 
-Sau khi có checkpoint CNN, kết nối webcam và chạy:
+Lệnh mặc định dùng toàn bộ FER-2013, ảnh đầu vào 112 × 112, CLAHE, augmentation,
+class weight và transfer learning từ trọng số ImageNet:
 
 ```bash
-python realtime_demo.py \
-  --checkpoint results/full_preprocessing_run/cnn_best.pt \
-  --camera 0
+python train_resnet.py
 ```
 
-Chương trình dùng Haar Cascade của OpenCV để phát hiện khuôn mặt, chuyển vùng
-khuôn mặt về ảnh xám 48 × 48 và hiển thị nhãn cảm xúc cùng độ tin cậy. Nhấn
-`Q` để thoát. Checkpoint lưu cấu hình CLAHE, mean và độ lệch chuẩn nên demo tự
-động dùng cùng cách tiền xử lý như lúc huấn luyện.
+Quy trình mặc định gồm 3 epoch chỉ huấn luyện lớp phân loại và tối đa 8 epoch
+fine-tune toàn bộ mạng. Checkpoint tốt nhất được chọn theo validation Macro-F1.
+Kết quả được lưu trong `results/resnet18/`, gồm checkpoint, lịch sử huấn luyện,
+confusion matrix, cấu hình chạy và các chỉ số trên tập test.
+
+Checkpoint hiện có được huấn luyện trên toàn bộ FER-2013 bằng lệnh:
+
+```bash
+python train_resnet.py --image-size 112 --batch-size 128 \
+  --head-epochs 2 --fine-tune-epochs 10 --device auto
+```
+
+Kết quả của checkpoint tốt nhất tại epoch 11:
+
+| Mô hình | Val Macro-F1 | Test Accuracy | Test Macro-F1 | Thời gian train |
+|---|---:|---:|---:|---:|
+| ResNet18 | 60,80% | 64,25% | 63,66% | 929,95 giây |
+
+Các chỉ số trên được tính trên 3.589 ảnh `PrivateTest`; checkpoint được chọn
+trước đó bằng 3.589 ảnh `PublicTest`.
+
+Kiểm tra checkpoint mà không mở camera:
+
+```bash
+python realtime_demo.py --check-only
+```
+
+## 6. Demo webcam thời gian thực
+
+Sau khi đã có `results/resnet18/resnet18_best.pt`, chỉ cần chạy:
+
+```bash
+python realtime_demo.py
+```
+
+Chương trình dùng Haar Cascade của OpenCV để phát hiện khuôn mặt lớn nhất trong
+khung hình, tiền xử lý đúng theo cấu hình lưu trong checkpoint và dùng ResNet18
+để dự đoán cảm xúc. Dự đoán được làm mượt qua nhiều khung hình; kết quả dưới
+ngưỡng tin cậy được hiển thị là `Uncertain`.
+
+- Nhấn `Q` để thoát.
+- Nhấn `S` để lưu ảnh kết quả vào thư mục `snapshots/`.
+- Dùng `--camera 1` nếu camera cần dùng không phải camera mặc định.
+- Dùng `--min-confidence 0.3` nếu muốn giảm ngưỡng hiển thị `Uncertain`.
 
 Kết quả nhận diện chỉ là dự đoán từ biểu hiện bên ngoài của khuôn mặt, không
 phải kết luận về trạng thái tâm lý của một người.
 
-## 6. Nguyên tắc đánh giá
+## 7. Nguyên tắc đánh giá
 
 - Không dùng tập test để chọn mô hình hoặc điều chỉnh tham số.
 - Chọn checkpoint theo Macro-F1 trên tập validation.
@@ -157,10 +197,9 @@ phải kết luận về trạng thái tâm lý của một người.
 - Dùng class weight tính từ tập train cho hàm mất mát.
 - Cố định seed để tăng khả năng tái lập kết quả.
 - Kết quả từ tập con phải ghi rõ là kết quả thử nghiệm sơ bộ.
-- ResNet18 và demo webcam là hướng phát triển, chưa được đưa vào bảng benchmark
-  hiện tại.
+- ResNet18 được đánh giá trên cùng tập test trước khi dùng cho demo webcam.
 
-## 7. Cấu trúc thư mục
+## 8. Cấu trúc thư mục
 
 ```text
 Group30_EmotionRecognition/
@@ -168,14 +207,16 @@ Group30_EmotionRecognition/
 |-- prepare_data.py              # chuyển FER-2013 CSV sang NPZ
 |-- prepare_image_folders.py     # chuyển bộ ảnh thư mục sang NPZ
 |-- train_compare.py             # huấn luyện và so sánh ba mô hình
-|-- realtime_demo.py             # nhận diện bằng webcam
+|-- resnet_model.py              # ResNet18 và tiền xử lý dùng chung
+|-- train_resnet.py              # transfer learning ResNet18
+|-- realtime_demo.py             # demo webcam bằng ResNet18
 |-- requirements.txt             # các thư viện cần cài đặt
 |-- README.md
 |-- data/                        # dữ liệu đầu vào
 `-- results/                     # kết quả được tạo sau khi chạy
 ```
 
-## 8. Liên kết dữ liệu
+## 9. Liên kết dữ liệu
 
 - FER-2013 gốc: https://www.kaggle.com/c/challenges-in-representation-learning-facial-expression-recognition-challenge
 - Bản dùng để lấy tập con: https://huggingface.co/datasets/abhilash88/fer2013-enhanced
