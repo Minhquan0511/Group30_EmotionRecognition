@@ -104,7 +104,7 @@ def main() -> None:
     project_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Demo webcam nhận diện cảm xúc bằng ResNet18")
     parser.add_argument("--checkpoint", type=Path,
-                        default=project_dir / "results/resnet18/resnet18_best.pt")
+                        default=project_dir / "results/multiseed_final/resnet18_unweighted/seed_123/resnet18_best.pt")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)

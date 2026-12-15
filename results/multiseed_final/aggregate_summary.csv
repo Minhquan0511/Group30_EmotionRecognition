@@ -1,0 +1,6 @@
+method,display_name,model,class_weight,n_seeds,seeds,best_val_macro_f1_mean,best_val_macro_f1_std,test_accuracy_mean,test_accuracy_std,test_macro_f1_mean,test_macro_f1_std,training_seconds_mean,training_seconds_std
+softmax_weighted,Softmax,softmax,True,3,"[123, 2026, 42]",0.228092,0.00115,0.24928,0.005057,0.218846,0.006688,47.463333,3.896926
+mlp_weighted,MLP,mlp,True,3,"[123, 2026, 42]",0.300682,0.007678,0.363147,0.010113,0.305194,0.009903,48.286667,1.81946
+cnn_weighted,CNN nhỏ,cnn,True,3,"[123, 2026, 42]",0.480556,0.006595,0.538497,0.007384,0.48737,0.014781,113.666667,18.458717
+resnet18_weighted,ResNet18 có trọng số,resnet18,True,3,"[123, 2026, 42]",0.606729,0.002456,0.636575,0.006631,0.627961,0.007529,821.686667,5.029924
+resnet18_unweighted,ResNet18 không trọng số,resnet18,False,3,"[123, 2026, 42]",0.621551,0.006978,0.653292,0.010486,0.632737,0.008482,822.216667,28.276367

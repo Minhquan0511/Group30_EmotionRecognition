@@ -1,0 +1,29 @@
+[
+  {
+    "model": "softmax",
+    "parameters": 16135,
+    "best_val_macro_f1": 0.228469,
+    "test_loss": 1.936074,
+    "test_accuracy": 0.244636,
+    "test_macro_f1": 0.211124,
+    "training_seconds": 47.94
+  },
+  {
+    "model": "mlp",
+    "parameters": 295943,
+    "best_val_macro_f1": 0.302511,
+    "test_loss": 1.653458,
+    "test_accuracy": 0.37392,
+    "test_macro_f1": 0.31579,
+    "training_seconds": 48.63
+  },
+  {
+    "model": "cnn",
+    "parameters": 171271,
+    "best_val_macro_f1": 0.482407,
+    "test_loss": 1.198785,
+    "test_accuracy": 0.535247,
+    "test_macro_f1": 0.480757,
+    "training_seconds": 108.77
+  }
+]

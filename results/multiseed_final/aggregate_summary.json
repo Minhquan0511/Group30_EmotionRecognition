@@ -1,0 +1,102 @@
+[
+  {
+    "method": "softmax_weighted",
+    "display_name": "Softmax",
+    "model": "softmax",
+    "class_weight": true,
+    "n_seeds": 3,
+    "seeds": [
+      123,
+      2026,
+      42
+    ],
+    "best_val_macro_f1_mean": 0.228092,
+    "best_val_macro_f1_std": 0.00115,
+    "test_accuracy_mean": 0.24928,
+    "test_accuracy_std": 0.005057,
+    "test_macro_f1_mean": 0.218846,
+    "test_macro_f1_std": 0.006688,
+    "training_seconds_mean": 47.463333,
+    "training_seconds_std": 3.896926
+  },
+  {
+    "method": "mlp_weighted",
+    "display_name": "MLP",
+    "model": "mlp",
+    "class_weight": true,
+    "n_seeds": 3,
+    "seeds": [
+      123,
+      2026,
+      42
+    ],
+    "best_val_macro_f1_mean": 0.300682,
+    "best_val_macro_f1_std": 0.007678,
+    "test_accuracy_mean": 0.363147,
+    "test_accuracy_std": 0.010113,
+    "test_macro_f1_mean": 0.305194,
+    "test_macro_f1_std": 0.009903,
+    "training_seconds_mean": 48.286667,
+    "training_seconds_std": 1.81946
+  },
+  {
+    "method": "cnn_weighted",
+    "display_name": "CNN nhỏ",
+    "model": "cnn",
+    "class_weight": true,
+    "n_seeds": 3,
+    "seeds": [
+      123,
+      2026,
+      42
+    ],
+    "best_val_macro_f1_mean": 0.480556,
+    "best_val_macro_f1_std": 0.006595,
+    "test_accuracy_mean": 0.538497,
+    "test_accuracy_std": 0.007384,
+    "test_macro_f1_mean": 0.48737,
+    "test_macro_f1_std": 0.014781,
+    "training_seconds_mean": 113.666667,
+    "training_seconds_std": 18.458717
+  },
+  {
+    "method": "resnet18_weighted",
+    "display_name": "ResNet18 có trọng số",
+    "model": "resnet18",
+    "class_weight": true,
+    "n_seeds": 3,
+    "seeds": [
+      123,
+      2026,
+      42
+    ],
+    "best_val_macro_f1_mean": 0.606729,
+    "best_val_macro_f1_std": 0.002456,
+    "test_accuracy_mean": 0.636575,
+    "test_accuracy_std": 0.006631,
+    "test_macro_f1_mean": 0.627961,
+    "test_macro_f1_std": 0.007529,
+    "training_seconds_mean": 821.686667,
+    "training_seconds_std": 5.029924
+  },
+  {
+    "method": "resnet18_unweighted",
+    "display_name": "ResNet18 không trọng số",
+    "model": "resnet18",
+    "class_weight": false,
+    "n_seeds": 3,
+    "seeds": [
+      123,
+      2026,
+      42
+    ],
+    "best_val_macro_f1_mean": 0.621551,
+    "best_val_macro_f1_std": 0.006978,
+    "test_accuracy_mean": 0.653292,
+    "test_accuracy_std": 0.010486,
+    "test_macro_f1_mean": 0.632737,
+    "test_macro_f1_std": 0.008482,
+    "training_seconds_mean": 822.216667,
+    "training_seconds_std": 28.276367
+  }
+]

@@ -1,0 +1,4 @@
+model,parameters,best_val_macro_f1,test_loss,test_accuracy,test_macro_f1,training_seconds
+softmax,16135,0.228469,1.936074,0.244636,0.211124,47.94
+mlp,295943,0.302511,1.653458,0.37392,0.31579,48.63
+cnn,171271,0.482407,1.198785,0.535247,0.480757,108.77

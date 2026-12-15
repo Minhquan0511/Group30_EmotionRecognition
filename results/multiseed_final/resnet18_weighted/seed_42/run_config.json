@@ -1,0 +1,42 @@
+{
+  "data": "/Users/nguyenquangminh/Documents/GitHub/Group30_EmotionRecognition/data/fer2013_full.npz",
+  "output_dir": "results/multiseed_final/resnet18_weighted/seed_42",
+  "image_size": 112,
+  "batch_size": 128,
+  "head_epochs": 2,
+  "fine_tune_epochs": 10,
+  "head_learning_rate": 0.001,
+  "fine_tune_learning_rate": 0.0001,
+  "weight_decay": 0.0001,
+  "patience": 4,
+  "num_workers": 0,
+  "seed": 42,
+  "device": "mps",
+  "pretrained": true,
+  "clahe": true,
+  "clahe_clip_limit": 2.0,
+  "augment": true,
+  "class_weight": true,
+  "resolved_device": "mps",
+  "preprocessing": {
+    "image_size": 112,
+    "clahe": true,
+    "clahe_clip_limit": 2.0,
+    "normalization": "imagenet",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "split_sizes": {
+    "train": 28709,
+    "val": 3589,
+    "test": 3589
+  }
+}

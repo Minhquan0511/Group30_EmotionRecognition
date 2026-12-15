@@ -104,13 +104,14 @@ python train_compare.py --data data/fer2013_full.npz \
 - `--models`: chọn một hoặc nhiều mô hình cần huấn luyện;
 - `--output-dir`: thư mục lưu kết quả của lần chạy.
 
-Kết quả của lần chạy 20 epoch trên toàn bộ FER-2013:
+Kết quả dưới đây là trung bình của ba seed 42, 123 và 2026 trên toàn bộ
+FER-2013. Sai số sau dấu `±` là độ lệch chuẩn giữa ba lần chạy:
 
 | Mô hình | Val Macro-F1 | Test Accuracy | Test Macro-F1 | Thời gian train |
 |---|---:|---:|---:|---:|
-| Softmax | 22,68% | 24,85% | 22,26% | 26,39 giây |
-| MLP | 30,12% | 36,53% | 30,67% | 30,45 giây |
-| CNN nhỏ | 45,40% | 52,08% | 46,43% | 367,35 giây |
+| Softmax | 22,81 ± 0,12% | 24,93 ± 0,51% | 21,88 ± 0,67% | 47,46 ± 3,90 giây |
+| MLP | 30,07 ± 0,77% | 36,31 ± 1,01% | 30,52 ± 0,99% | 48,29 ± 1,82 giây |
+| CNN nhỏ | 48,06 ± 0,66% | 53,85 ± 0,74% | 48,74 ± 1,48% | 113,67 ± 18,46 giây |
 
 CNN nhỏ cho kết quả tốt nhất vì có thể khai thác quan hệ không gian giữa các
 vùng trên khuôn mặt. Softmax và MLP được dùng làm mô hình đối chứng để cho thấy
@@ -153,14 +154,33 @@ python train_resnet.py --image-size 112 --batch-size 128 \
   --head-epochs 2 --fine-tune-epochs 10 --device auto
 ```
 
-Kết quả của checkpoint tốt nhất tại epoch 11:
+## 5.1. Đánh giá nhiều seed và class weight
+
+Toàn bộ năm cấu hình được chạy với ba seed 42, 123 và 2026. ResNet18 được
+đánh giá ở cả hai trường hợp có và không dùng class weight:
 
 | Mô hình | Val Macro-F1 | Test Accuracy | Test Macro-F1 | Thời gian train |
 |---|---:|---:|---:|---:|
-| ResNet18 | 60,80% | 64,25% | 63,66% | 929,95 giây |
+| ResNet18 có trọng số lớp | 60,67 ± 0,25% | 63,66 ± 0,66% | 62,80 ± 0,75% | 821,69 ± 5,03 giây |
+| ResNet18 không trọng số lớp | **62,16 ± 0,70%** | **65,33 ± 1,05%** | **63,27 ± 0,85%** | 822,22 ± 28,28 giây |
 
-Các chỉ số trên được tính trên 3.589 ảnh `PrivateTest`; checkpoint được chọn
-trước đó bằng 3.589 ảnh `PublicTest`.
+Không dùng class weight cho kết quả tổng thể cao hơn 1,67 điểm phần trăm về
+Accuracy và 0,48 điểm phần trăm về Macro-F1. Tuy nhiên, class weight cải thiện
+F1 của lớp Disgust từ 61,92% lên 67,88%. Vì vậy dự án báo cáo cả Accuracy và
+Macro-F1, đồng thời dùng bản không trọng số làm mô hình demo chính.
+
+Các chỉ số được tính trên 3.589 ảnh `PrivateTest`; checkpoint của từng lượt
+chạy được chọn trước bằng Macro-F1 trên 3.589 ảnh `PublicTest`.
+
+Chạy toàn bộ thí nghiệm nhiều seed:
+
+```bash
+python run_multiseed.py --data data/fer2013_full.npz --device auto
+python aggregate_results.py --root results/multiseed_final
+```
+
+Kết quả chi tiết gồm từng lượt chạy, bảng tổng hợp, kết quả theo lớp, ma trận
+nhầm lẫn và biểu đồ được lưu tại `results/multiseed_final/`.
 
 Kiểm tra checkpoint mà không mở camera:
 
@@ -170,7 +190,8 @@ python realtime_demo.py --check-only
 
 ## 6. Demo webcam thời gian thực
 
-Sau khi đã có `results/resnet18/resnet18_best.pt`, chỉ cần chạy:
+Demo mặc định dùng checkpoint ResNet18 không trọng số lớp của seed 123. Trong
+ba seed, checkpoint này có Macro-F1 validation cao nhất. Chỉ cần chạy:
 
 ```bash
 python realtime_demo.py
@@ -194,8 +215,8 @@ phải kết luận về trạng thái tâm lý của một người.
 - Không dùng tập test để chọn mô hình hoặc điều chỉnh tham số.
 - Chọn checkpoint theo Macro-F1 trên tập validation.
 - Báo cáo cả Accuracy và Macro-F1 vì FER-2013 mất cân bằng giữa các lớp.
-- Dùng class weight tính từ tập train cho hàm mất mát.
-- Cố định seed để tăng khả năng tái lập kết quả.
+- So sánh cả trường hợp có và không dùng class weight.
+- Chạy ba seed 42, 123 và 2026 để đánh giá độ ổn định.
 - Kết quả từ tập con phải ghi rõ là kết quả thử nghiệm sơ bộ.
 - ResNet18 được đánh giá trên cùng tập test trước khi dùng cho demo webcam.
 
@@ -209,6 +230,8 @@ Group30_EmotionRecognition/
 |-- train_compare.py             # huấn luyện và so sánh ba mô hình
 |-- resnet_model.py              # ResNet18 và tiền xử lý dùng chung
 |-- train_resnet.py              # transfer learning ResNet18
+|-- run_multiseed.py             # chạy thí nghiệm với ba seed
+|-- aggregate_results.py         # tổng hợp trung bình, độ lệch chuẩn và biểu đồ
 |-- realtime_demo.py             # demo webcam bằng ResNet18
 |-- requirements.txt             # các thư viện cần cài đặt
 |-- README.md
@@ -220,3 +243,8 @@ Group30_EmotionRecognition/
 
 - FER-2013 gốc: https://www.kaggle.com/c/challenges-in-representation-learning-facial-expression-recognition-challenge
 - Bản dùng để lấy tập con: https://huggingface.co/datasets/abhilash88/fer2013-enhanced
+
+## 10. Mã nguồn và kết quả thực nghiệm
+
+- Mã nguồn: https://github.com/Minhquan0511/Group30_EmotionRecognition
+- Kết quả nhiều seed: https://github.com/Minhquan0511/Group30_EmotionRecognition/tree/main/results/multiseed_final

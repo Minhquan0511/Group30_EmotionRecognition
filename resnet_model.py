@@ -48,7 +48,9 @@ def preprocess_face(face_gray: np.ndarray, preprocessing: dict[str, object]) -> 
     """Áp dụng đúng tiền xử lý đã lưu trong checkpoint."""
     if face_gray.size == 0:
         raise ValueError("Vùng khuôn mặt rỗng")
-    processed = face_gray
+    # Dữ liệu huấn luyện gốc có kích thước 48 x 48. Thu nhỏ trước CLAHE để
+    # webcam dùng đúng thứ tự tiền xử lý như khi huấn luyện.
+    processed = cv2.resize(face_gray, (48, 48), interpolation=cv2.INTER_AREA)
     if bool(preprocessing.get("clahe", True)):
         processed = apply_clahe(processed, float(preprocessing.get("clahe_clip_limit", 2.0)))
     image_size = int(preprocessing.get("image_size", 112))

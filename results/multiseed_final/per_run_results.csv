@@ -1,0 +1,16 @@
+method,display_name,model,class_weight,seed,best_val_macro_f1,test_accuracy,test_macro_f1,training_seconds
+softmax_weighted,Softmax,softmax,True,123,0.229007,0.254667,0.222779,43.35
+mlp_weighted,MLP,mlp,True,123,0.30728,0.361661,0.303621,46.32
+cnn_weighted,CNN nhỏ,cnn,True,123,0.473234,0.533296,0.47705,134.08
+softmax_weighted,Softmax,softmax,True,2026,0.228469,0.244636,0.211124,47.94
+mlp_weighted,MLP,mlp,True,2026,0.302511,0.37392,0.31579,48.63
+cnn_weighted,CNN nhỏ,cnn,True,2026,0.482407,0.535247,0.480757,108.77
+softmax_weighted,Softmax,softmax,True,42,0.226801,0.248537,0.222634,51.1
+mlp_weighted,MLP,mlp,True,42,0.292254,0.353859,0.296172,49.91
+cnn_weighted,CNN nhỏ,cnn,True,42,0.486028,0.546949,0.504302,98.15
+resnet18_weighted,ResNet18 có trọng số,resnet18,True,123,0.608286,0.637782,0.622687,824.48
+resnet18_weighted,ResNet18 có trọng số,resnet18,True,2026,0.603898,0.629423,0.624613,815.88
+resnet18_weighted,ResNet18 có trọng số,resnet18,True,42,0.608002,0.642519,0.636584,824.7
+resnet18_unweighted,ResNet18 không trọng số,resnet18,False,123,0.625653,0.649763,0.627423,849.05
+resnet18_unweighted,ResNet18 không trọng số,resnet18,False,2026,0.613494,0.645026,0.628269,792.69
+resnet18_unweighted,ResNet18 không trọng số,resnet18,False,42,0.625507,0.665088,0.642519,824.91

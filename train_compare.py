@@ -14,7 +14,12 @@ import matplotlib.pyplot as plt
 import cv2
 import numpy as np
 import torch
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_recall_fscore_support,
+)
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
@@ -157,7 +162,13 @@ MODEL_BUILDERS = {
 }
 
 
-def choose_device() -> torch.device:
+def choose_device(requested: str) -> torch.device:
+    if requested != "auto":
+        if requested == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("CUDA khong kha dung")
+        if requested == "mps" and not torch.backends.mps.is_available():
+            raise RuntimeError("MPS khong kha dung")
+        return torch.device(requested)
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():
@@ -236,10 +247,37 @@ def plot_confusion_matrix(targets: np.ndarray, predictions: np.ndarray, path: Pa
     plt.close(figure)
 
 
+def save_classification_metrics(
+    targets: np.ndarray,
+    predictions: np.ndarray,
+    path: Path,
+) -> None:
+    precision, recall, f1, support = precision_recall_fscore_support(
+        targets,
+        predictions,
+        labels=range(len(CLASS_NAMES)),
+        zero_division=0,
+    )
+    matrix = confusion_matrix(targets, predictions, labels=range(len(CLASS_NAMES)))
+    payload = {
+        "classes": {
+            name: {
+                "precision": round(float(precision[index]), 6),
+                "recall": round(float(recall[index]), 6),
+                "f1": round(float(f1[index]), 6),
+                "support": int(support[index]),
+            }
+            for index, name in enumerate(CLASS_NAMES)
+        },
+        "confusion_matrix": matrix.tolist(),
+    }
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
 def train_one_model(
     name: str,
     loaders: dict[str, DataLoader],
-    class_weights: torch.Tensor,
+    class_weights: torch.Tensor | None,
     device: torch.device,
     epochs: int,
     learning_rate: float,
@@ -248,7 +286,8 @@ def train_one_model(
 ) -> dict[str, float | int | str]:
     model = MODEL_BUILDERS[name]().to(device)
     parameter_count = sum(parameter.numel() for parameter in model.parameters())
-    criterion = nn.CrossEntropyLoss(weight=class_weights.to(device))
+    loss_weights = class_weights.to(device) if class_weights is not None else None
+    criterion = nn.CrossEntropyLoss(weight=loss_weights)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     history = {key: [] for key in ["train_loss", "val_loss", "val_accuracy", "val_macro_f1"]}
     best_state = copy.deepcopy(model.state_dict())
@@ -296,6 +335,7 @@ def train_one_model(
     )
     plot_history(history, output_dir / f"{name}_history.png", name.upper())
     plot_confusion_matrix(targets, predictions, output_dir / f"{name}_confusion_matrix.png")
+    save_classification_metrics(targets, predictions, output_dir / f"{name}_test_metrics.json")
     return {
         "model": name,
         "parameters": parameter_count,
@@ -321,10 +361,17 @@ def main() -> None:
         help="Learning rate rieng cho MLP",
     )
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     parser.add_argument("--augment", action="store_true")
     parser.add_argument("--clahe", action="store_true")
     parser.add_argument("--clahe-clip-limit", type=float, default=2.0)
     parser.add_argument("--standardize", action="store_true")
+    parser.add_argument(
+        "--class-weight",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Bat/tat trong so lop trong CrossEntropyLoss",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("results/run"))
     args = parser.parse_args()
 
@@ -374,16 +421,16 @@ def main() -> None:
         )
         for split, dataset in datasets.items()
     }
-    device = choose_device()
-    class_weights = calculate_class_weights(data["y_train"])
+    device = choose_device(args.device)
+    class_weights = calculate_class_weights(data["y_train"]) if args.class_weight else None
     print(f"Device: {device}")
-    print(f"Class weights: {class_weights.tolist()}")
+    print(f"Class weights: {class_weights.tolist() if class_weights is not None else 'disabled'}")
     print(f"Preprocessing: {preprocessing}; augmentation={args.augment}")
 
     config = vars(args).copy()
     config["data"] = str(config["data"])
     config["output_dir"] = str(config["output_dir"])
-    config["device"] = str(device)
+    config["resolved_device"] = str(device)
     config["split_sizes"] = {split: len(dataset) for split, dataset in datasets.items()}
     config["preprocessing"] = preprocessing
     (args.output_dir / "run_config.json").write_text(

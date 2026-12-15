@@ -14,7 +14,12 @@ import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_recall_fscore_support,
+)
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
@@ -148,6 +153,28 @@ def save_outputs(history, targets, predictions, output_dir: Path) -> None:
     figure.savefig(output_dir / "resnet18_confusion_matrix.png", dpi=160)
     plt.close(figure)
 
+    precision, recall, f1, support = precision_recall_fscore_support(
+        targets,
+        predictions,
+        labels=range(len(CLASS_NAMES)),
+        zero_division=0,
+    )
+    metrics = {
+        "classes": {
+            name: {
+                "precision": round(float(precision[index]), 6),
+                "recall": round(float(recall[index]), 6),
+                "f1": round(float(f1[index]), 6),
+                "support": int(support[index]),
+            }
+            for index, name in enumerate(CLASS_NAMES)
+        },
+        "confusion_matrix": matrix.tolist(),
+    }
+    (output_dir / "resnet18_test_metrics.json").write_text(
+        json.dumps(metrics, indent=2), encoding="utf-8"
+    )
+
 
 def main() -> None:
     project_dir = Path(__file__).resolve().parent
@@ -169,6 +196,12 @@ def main() -> None:
     parser.add_argument("--clahe", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--clahe-clip-limit", type=float, default=2.0)
     parser.add_argument("--augment", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument(
+        "--class-weight",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Bật/tắt trọng số lớp trong CrossEntropyLoss",
+    )
     args = parser.parse_args()
 
     if args.image_size < 64 or args.head_epochs < 0 or args.fine_tune_epochs < 1:
@@ -201,7 +234,8 @@ def main() -> None:
     print(f"Thiết bị: {device}")
     print(f"Kích thước tập: { {split: len(dataset) for split, dataset in datasets.items()} }")
     model = build_resnet18(pretrained=args.pretrained).to(device)
-    criterion = nn.CrossEntropyLoss(weight=class_weights(labels["train"]).to(device))
+    loss_weights = class_weights(labels["train"]).to(device) if args.class_weight else None
+    criterion = nn.CrossEntropyLoss(weight=loss_weights)
     preprocessing = {
         "image_size": args.image_size, "clahe": args.clahe,
         "clahe_clip_limit": args.clahe_clip_limit, "normalization": "imagenet",

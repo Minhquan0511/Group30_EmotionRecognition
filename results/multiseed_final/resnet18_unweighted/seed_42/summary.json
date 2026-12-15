@@ -1,0 +1,10 @@
+{
+  "model": "resnet18",
+  "parameters": 11180103,
+  "best_epoch": 12,
+  "best_val_macro_f1": 0.625507,
+  "test_loss": 1.008075,
+  "test_accuracy": 0.665088,
+  "test_macro_f1": 0.642519,
+  "training_seconds": 824.91
+}

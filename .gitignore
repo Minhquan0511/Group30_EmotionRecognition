@@ -1,6 +1,11 @@
 .DS_Store
 .venv/
 __pycache__/
-data/*.csv
-data/*.npz
-results/*/*.pt
+.cache/
+snapshots/
+data/**/*.csv
+data/**/*.npz
+results/**/*.pt
+
+# Thư mục chạy thử cũ, không dùng cho báo cáo cuối.
+results/multiseed/
